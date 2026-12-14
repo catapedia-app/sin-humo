@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sin humo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>SIN HUMO — contador</title>
+<style>
+  :root{
+    --ink:#0b0b0b; --paper:#efebe1; --blue:#7cc0f5; --yellow:#f3ec6a; --dim:#1c1c1c;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--ink);color:var(--ink);font-family:var(--mono);font-size:14px;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;min-height:100dvh;padding:calc(28px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));overscroll-behavior-y:none}
+  button,.btn,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  @media (hover:hover){button:hover,.btn:hover{border-color:var(--paper)}}
+  .wrap{max-width:1120px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;color:var(--paper);margin-bottom:22px;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.02em}
+  .brand canvas{width:22px;height:22px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  button,.btn{font:inherit;font-size:12px;background:transparent;color:var(--paper);border:1px solid #3a3a3a;padding:7px 11px;cursor:pointer;text-transform:uppercase;letter-spacing:.06em}
+  button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+
+  .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+  .card{position:relative;padding:20px;min-height:260px;display:flex;flex-direction:column;overflow:hidden}
+  .c-paper{background:var(--paper)}
+  .c-blue{background:var(--blue)}
+  .c-yellow{background:var(--yellow)}
+  .c-black{background:var(--dim);color:var(--paper)}
+  .hero{grid-column:span 7;min-height:440px}
+  .side{grid-column:span 5;min-height:440px}
+  .third{grid-column:span 4}
+  .full{grid-column:span 12;min-height:0}
+  @media (max-width:860px){.hero,.side,.third{grid-column:span 12}}
+
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .title{font-size:clamp(34px,5vw,58px);letter-spacing:-.04em;line-height:1;font-weight:500}
+  .sub{font-size:12px;opacity:.75;margin-top:4px}
+  .foot{margin-top:auto;padding-top:16px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;gap:10px}
+  .big{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.03em;line-height:1.05;margin-top:6px}
+  canvas.ht{display:block;width:100%;flex:1;min-height:150px;margin:14px 0}
+  #digits{width:100%;height:auto;margin:22px 0 10px;display:block}
+  .clock{font-size:clamp(18px,2.4vw,26px);letter-spacing:.04em}
+
+  .ms{display:grid;grid-template-columns:96px 1fr 70px;gap:14px;align-items:center;padding:9px 0;border-top:1px dashed #00000033;font-size:13px}
+  .ms:first-of-type{border-top:0}
+  .ms .t{text-transform:uppercase;font-size:12px;letter-spacing:.06em}
+  .ms .p{text-align:right;font-size:12px}
+  .ms.done .d{font-weight:600}
+  .ms .d{min-width:0;overflow-wrap:anywhere}
+  /* barra bitmap: segmentos de 6px que se adaptan al ancho disponible */
+  .bar{--seg:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);display:block;height:8px;margin-top:6px;position:relative;
+    background:#0b0b0b26;-webkit-mask:var(--seg);mask:var(--seg)}
+  .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+  .note{font-size:12px;opacity:.6;margin-top:12px}
+  @media (max-width:600px){.ms{grid-template-columns:70px 1fr}.ms .p{display:none}}
+
+  /* setup */
+  dialog{border:0;padding:0;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);max-width:460px;width:calc(100% - 32px);margin:auto}
+  dialog::backdrop{background:#000c}
+  .dlg{padding:24px}
+  .dlg h2{font-size:28px;font-weight:500;letter-spacing:-.03em;margin-bottom:4px}
+  .dlg p{font-size:12px;opacity:.7;margin-bottom:18px}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .field label{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .field input{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--ink);background:#fff8;color:var(--ink);border-radius:0}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .dlg button{color:var(--ink);border-color:var(--ink)}
+  .dlg button.primary{background:var(--ink);color:var(--paper)}
+  .hidden{display:none}
+  @media (max-width:600px){body{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right));padding-top:calc(16px + env(safe-area-inset-top))}
+    .foot{flex-wrap:wrap;row-gap:4px}
+    .grid{gap:12px}.hero,.side{min-height:0}.side canvas.ht{min-height:200px}
+    .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.actions button,.actions .btn{padding:11px 8px;justify-content:center}}
+  @media (pointer:coarse){button,.btn{min-height:44px;display:inline-flex;align-items:center}.dlg button{padding:0 16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><canvas id="logo" width="44" height="44"></canvas><span>sin humo</span></div>
+    <div class="actions">
+      <button id="btnEdit">Ajustes</button>
+      <button id="btnReset">Recaí · reiniciar</button>
+      <button id="btnExport">Exportar</button>
+      <label class="btn" for="fileImport">Importar</label>
+      <input id="fileImport" type="file" accept="application/json" class="hidden">
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card c-paper hero">
+      <div class="title">Días sin fumar</div>
+      <canvas id="digits"></canvas>
+      <div class="clock" id="clock">00h 00m 00s</div>
+      <div class="foot">
+        <span id="since">—</span>
+        <span>Un día a la vez.</span>
+      </div>
+    </section>
+
+    <section class="card c-black side">
+      <div class="label">Pulmones</div>
+      <canvas class="ht" id="htA" data-shape="lungs" data-on="#efebe1"></canvas>
+      <div class="label">Próximo hito</div>
+      <div class="big" id="nextMs">—</div>
+      <div class="sub" id="nextMsIn">—</div>
+    </section>
+
+    <section class="card c-blue third">
+      <canvas class="ht" id="htB" data-shape="ring" data-on="#0b0b0b"></canvas>
+      <div class="label">Dinero ahorrado</div>
+      <div class="big" id="money">—</div>
+      <div class="foot"><span id="moneyNote">—</span><span>local · offline</span></div>
+    </section>
+
+    <section class="card c-yellow third">
+      <canvas class="ht" id="htC" data-shape="tree" data-on="#0b0b0b"></canvas>
+      <div class="label">Cigarrillos evitados</div>
+      <div class="big" id="cigs">—</div>
+      <div class="foot"><span id="cigsNote">—</span><span>sin humo</span></div>
+    </section>
+
+    <section class="card c-paper third">
+      <canvas class="ht" id="htD" data-shape="hourglass" data-on="#0b0b0b"></canvas>
+      <div class="label">Tiempo de vida recuperado</div>
+      <div class="big" id="life">—</div>
+      <div class="foot"><span id="best">—</span><span>~11 min / cig.</span></div>
+    </section>
+
+    <section class="card c-paper full">
+      <div class="label" style="margin-bottom:10px">Hitos de recuperación</div>
+      <div id="milestones"></div>
+      <div class="note">Referencias generales y aproximadas; no reemplazan consejo médico.</div>
+    </section>
+  </main>
+</div>
+
+<dialog id="setup">
+  <form class="dlg" method="dialog" id="setupForm">
+    <h2>Configurar</h2>
+    <p>Todo se guarda solo en este navegador. Nada sale de tu equipo.</p>
+    <div class="field">
+      <label for="fDate">Último cigarrillo</label>
+      <input id="fDate" type="datetime-local" required>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="fPerDay">Cigarrillos / día</label>
+        <input id="fPerDay" type="number" min="0" step="1" value="15" required>
+      </div>
+      <div class="field">
+        <label for="fPerPack">Cigarrillos / atado</label>
+        <input id="fPerPack" type="number" min="1" step="1" value="20" required>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="fPrice">Precio por atado</label>
+        <input id="fPrice" type="number" min="0" step="0.01" value="5" required>
+      </div>
+      <div class="field">
+        <label for="fCur">Moneda</label>
+        <input id="fCur" type="text" maxlength="4" value="$" required>
+      </div>
+    </div>
+    <div class="btns">
+      <button type="button" id="btnCancel">Cancelar</button>
+      <button type="submit" class="primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const KEY = 'sinhumo.v1';
+  const $ = id => document.getElementById(id);
+
+  // ---------- state ----------
+  let state = load();
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  // ---------- 5x7 bitmap font ----------
+  const GLYPHS = {
+    '0':['01110','10001','10011','10101','11001','10001','01110'],
+    '1':['00100','01100','00100','00100','00100','00100','01110'],
+    '2':['01110','10001','00001','00010','00100','01000','11111'],
+    '3':['11111','00010','00100','00010','00001','10001','01110'],
+    '4':['00010','00110','01010','10010','11111','00010','00010'],
+    '5':['11111','10000','11110','00001','00001','10001','01110'],
+    '6':['00110','01000','10000','11110','10001','10001','01110'],
+    '7':['11111','00001','00010','00100','01000','01000','01000'],
+    '8':['01110','10001','10001','01110','10001','10001','01110'],
+    '9':['01110','10001','10001','01111','00001','00010','01100'],
+  };
+
+  function drawDigits(str){
+    const cv = $('digits');
+    const dpr = window.devicePixelRatio || 1;
+    const cols = str.length * 6 - 1;
+    const w = cv.clientWidth || 600;
+    const cell = w / cols;
+    const h = cell * 7;
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    for (let i = 0; i < str.length; i++){
+      const g = GLYPHS[str[i]];
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++){
+        const on = g[y][x] === '1';
+        const cx = (i*6 + x + .5) * cell, cy = (y + .5) * cell;
+        // each bitmap pixel is itself a 3x3 halftone cluster
+        const sub = cell / 3;
+        for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++){
+          const px = cx - cell/2 + (sx+.5)*sub, py = cy - cell/2 + (sy+.5)*sub;
+          const r = on ? sub*0.46 : sub*0.12;
+          ctx.fillStyle = on ? '#0b0b0b' : '#0b0b0b22';
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  // ---------- halftone fields ----------
+  function rng(seed){ return () => (seed = (seed*16807) % 2147483647) / 2147483647; }
+
+  function segDist(px,py,ax,ay,bx,by){
+    const dx=bx-ax, dy=by-ay, l=dx*dx+dy*dy;
+    let t = l ? ((px-ax)*dx+(py-ay)*dy)/l : 0; t = Math.max(0,Math.min(1,t));
+    const x=ax+t*dx-px, y=ay+t*dy-py; return Math.sqrt(x*x+y*y);
+  }
+
+  const tree = (() => {
+    const r = rng(7), segs = [];
+    (function grow(x,y,a,len,depth){
+      if (depth > 6 || len < .03) return;
+      const nx = x + Math.cos(a)*len, ny = y + Math.sin(a)*len;
+      segs.push([x,y,nx,ny,depth]);
+      const n = depth < 2 ? 3 : 2;
+      for (let i=0;i<n;i++) grow(nx,ny,a+(r()-.5)*1.9,len*(.62+r()*.2),depth+1);
+    })(.5,.98,-Math.PI/2,.26,0);
+    return segs;
+  })();
+
+  const FIELDS = {
+    ring:(x,y,t)=>{ const d=Math.hypot(x-.5,y-.5); const R=.28+.02*Math.sin(t*1.2);
+      const ring=Math.max(0,1-Math.abs(d-R)/.12); const core=Math.max(0,1-d/.12); return Math.max(ring,core*.9); },
+    hourglass:(x,y,t)=>{ const dx=Math.abs(x-.5), dy=Math.abs(y-.5);
+      const w=.06+dy*.85; const v=Math.max(0,1-Math.abs(dx-w*.55)/(.08+dy*.3)); return v*Math.min(1,(.5-dy)*5)*(.85+.15*Math.sin(t+y*6)); },
+    lungs:(x,y,t,p)=>{ // two lobes that fill up with progress p (0..1)
+      const breath = 1 + .03*Math.sin(t*1.4);
+      const lobe=(cx)=>{ const ex=(x-cx)/(.2*breath), ey=(y-.56)/(.34*breath); return 1-(ex*ex+ey*ey); };
+      const l=Math.max(lobe(.3),lobe(.7));
+      const trachea=Math.max(0,1-Math.abs(x-.5)/.025)*(y<.42?1:0)*(y>.06?1:0);
+      const fill = (1-y) < (.12 + p*.88) ? 1 : .35;
+      return Math.max(trachea, l>0 ? Math.min(1, .25+l*1.4)*fill : 0);
+    },
+    tree:(x,y,t)=>{ let m=0; for(const s of tree){ const d=segDist(x,y,s[0],s[1],s[2],s[3]); const w=.05-s[4]*.006;
+      m=Math.max(m,1-d/w); } return Math.max(0,m)*(.9+.1*Math.sin(t*2+x*8)); },
+  };
+
+  const hts = [...document.querySelectorAll('canvas.ht')];
+  function drawHalftone(cv, t, p){
+    const dpr = window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+    if (!w||!h) return;
+    if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+    const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+    const f = FIELDS[cv.dataset.shape], step = 8, size = Math.min(w,h);
+    const ox=(w-size)/2, oy=(h-size)/2;
+    ctx.fillStyle = cv.dataset.on;
+    for (let y=step/2; y<h; y+=step) for (let x=step/2; x<w; x+=step){
+      const u=(x-ox)/size, v=(y-oy)/size;
+      let val = (u<0||u>1||v<0||v>1) ? 0 : f(u,v,t,p);
+      const r = Math.max(.6, Math.min(1,val) * step*.5);
+      ctx.globalAlpha = val>0.02 ? 1 : .22;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  function drawLogo(){
+    const c=$('logo').getContext('2d'); c.fillStyle='#efebe1';
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.beginPath(); c.arc(22+Math.cos(a)*14,22+Math.sin(a)*14,4,0,Math.PI*2); c.fill(); }
+    c.beginPath(); c.arc(22,22,3,0,Math.PI*2); c.fill();
+  }
+
+  // ---------- milestones ----------
+  const MIN=60e3, H=60*MIN, D=24*H;
+  const MILESTONES = [
+    [20*MIN,'20 min','El pulso y la presión empiezan a normalizarse'],
+    [8*H,'8 h','El oxígeno en sangre vuelve a niveles normales'],
+    [24*H,'24 h','El monóxido de carbono se elimina del cuerpo'],
+    [48*H,'48 h','Mejoran el olfato y el gusto'],
+    [72*H,'72 h','Los bronquios se relajan, respirar es más fácil'],
+    [14*D,'2 sem','Mejora la circulación'],
+    [30*D,'1 mes','Menos tos y menos cansancio'],
+    [90*D,'3 meses','La función pulmonar sigue mejorando'],
+    [365*D,'1 año','El riesgo coronario baja a la mitad'],
+    [5*365*D,'5 años','El riesgo de ACV se acerca al de un no fumador'],
+    [10*365*D,'10 años','El riesgo de cáncer de pulmón baja a la mitad'],
+  ];
+  function bar(p){ return `<i style="width:${(p*100).toFixed(2)}%"></i>`; }
+
+  function renderMilestones(el){
+    let prev=0, html='';
+    for (const [ms,t,d] of MILESTONES){
+      const p = Math.max(0,Math.min(1,(el-prev)/(ms-prev)));
+      const done = el>=ms;
+      html += `<div class="ms ${done?'done':''}"><div class="t">${done?'■':'□'} ${t}</div>
+        <div class="d">${d}<span class="bar" role="progressbar" aria-label="Progreso" aria-valuenow="${Math.floor((done?1:p)*100)}" aria-valuemin="0" aria-valuemax="100">${bar(done?1:p)}</span></div>
+        <div class="p">${done?'OK':Math.floor(p*100)+'%'}</div></div>`;
+      prev=ms;
+    }
+    $('milestones').innerHTML = html;
+  }
+
+  // ---------- formatting ----------
+  const pad = (n,l=2)=>String(n).padStart(l,'0');
+  const fmtNum = (n,d=0)=>n.toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});
+  function fmtDur(ms){
+    const d=Math.floor(ms/D), h=Math.floor(ms%D/H), m=Math.floor(ms%H/MIN);
+    if (d>0) return `${d}d ${pad(h)}h`;
+    if (h>0) return `${h}h ${pad(m)}m`;
+    return `${m}m`;
+  }
+
+  // ---------- tick ----------
+  let lastDays=-1, lastMsKey='';
+  function tick(now){
+    if (!state) return;
+    const el = Math.max(0, Date.now() - state.quit);
+    const days = Math.floor(el/D);
+    if (days!==lastDays){ drawDigits(pad(days,3)); lastDays=days; }
+    const s=Math.floor(el/1000);
+    $('clock').textContent = `${pad(Math.floor(s%86400/3600))}h ${pad(Math.floor(s%3600/60))}m ${pad(s%60)}s`;
+
+    const cigs = el/D*state.perDay;
+    $('cigs').textContent = fmtNum(Math.floor(cigs));
+    $('cigsNote').textContent = `${fmtNum(cigs/state.perPack,1)} atados`;
+    $('money').textContent = `${state.cur} ${fmtNum(cigs/state.perPack*state.price,2)}`;
+    $('moneyNote').textContent = `${state.cur} ${fmtNum(state.perDay/state.perPack*state.price*365,0)} / año`;
+    $('life').textContent = fmtDur(cigs*11*MIN);
+    const best = Math.max(state.best||0, el);
+    $('best').textContent = `mejor racha: ${Math.floor(best/D)}d`;
+
+    const next = MILESTONES.find(m=>m[0]>el);
+    $('nextMs').textContent = next ? next[1] : 'Todos ✓';
+    $('nextMsIn').textContent = next ? `en ${fmtDur(next[0]-el)} · ${next[2].toLowerCase()}` : 'Completaste todos los hitos.';
+
+    const key = MILESTONES.map(m=>Math.floor(Math.min(1,el/m[0])*100)).join();
+    if (key!==lastMsKey){ renderMilestones(el); lastMsKey=key; }
+
+    const lungP = Math.min(1, el/(90*D));
+    const t = now/1000;
+    hts.forEach(cv=>drawHalftone(cv, reduce ? 0 : t, lungP));
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastFrame=0;
+  function loop(now){
+    if (now-lastFrame > (reduce?1000:66)){ tick(now); lastFrame=now; }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- setup dialog ----------
+  const dlg=$('setup');
+  function toLocalInput(ms){ const d=new Date(ms); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+  function openSetup(){
+    const s = state || {quit:Date.now(),perDay:15,perPack:20,price:5,cur:'$'};
+    $('fDate').value=toLocalInput(s.quit); $('fPerDay').value=s.perDay; $('fPerPack').value=s.perPack;
+    $('fPrice').value=s.price; $('fCur').value=s.cur;
+    $('btnCancel').classList.toggle('hidden', !state);
+    dlg.showModal();
+  }
+  $('setupForm').addEventListener('submit', e=>{
+    const quit = new Date($('fDate').value).getTime();
+    if (isNaN(quit)) { e.preventDefault(); return; }
+    state = {...(state||{}), quit:Math.min(quit,Date.now()), perDay:+$('fPerDay').value, perPack:+$('fPerPack').value||20,
+      price:+$('fPrice').value, cur:$('fCur').value.trim()||'$', history:(state&&state.history)||[]};
+    save(); lastDays=-1; lastMsKey='';
+  });
+  $('btnCancel').onclick=()=>dlg.close();
+  dlg.addEventListener('cancel', e=>{ if(!state) e.preventDefault(); });
+  $('btnEdit').onclick=openSetup;
+
+  $('btnReset').onclick=()=>{
+    if (!state) return;
+    if (!confirm('¿Reiniciar el contador a ahora? Tu racha actual se guarda en el historial.')) return;
+    const el = Date.now()-state.quit;
+    state.history = [...(state.history||[]), {from:state.quit,to:Date.now()}];
+    state.best = Math.max(state.best||0, el);
+    state.quit = Date.now(); save(); lastDays=-1; lastMsKey='';
+  };
+
+  $('btnExport').onclick=()=>{
+    const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`sin-humo-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('fileImport').onchange=async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{ const s=JSON.parse(await f.text()); if(typeof s.quit!=='number') throw 0; state=s; save(); lastDays=-1; lastMsKey=''; }
+    catch{ alert('Archivo inválido.'); }
+    e.target.value='';
+  };
+
+  addEventListener('resize', ()=>{ lastDays=-1; });
+  $('since').textContent='';
+  drawLogo();
+  if (!state) openSetup();
+  const sinceUpd=()=>{ if(state) $('since').textContent='desde '+new Date(state.quit).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'}); };
+  setInterval(sinceUpd,1000); sinceUpd();
+  requestAnimationFrame(loop);
+
+  // PWA: instalable y offline (solo cuando se sirve por http/https)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+  // Pedir al navegador que no borre los datos guardados
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+})();
+</script>
+</body>
+</html>
