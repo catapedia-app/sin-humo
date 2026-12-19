@@ -1,6 +1,6 @@
 {
-  "name": "Sin humo — días sin fumar",
-  "short_name": "Sin humo",
+  "name": "Unlit: días sin fumar",
+  "short_name": "Unlit",
   "description": "Contador local de días sin fumar.",
   "lang": "es",
   "start_url": "./",
