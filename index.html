@@ -894,7 +894,7 @@
   };
 
   // ---------- menú ----------
-  const VERSION='1.5.1'; // subir en cada publicación, junto con CACHE en sw.js
+  const VERSION='1.5.2'; // subir en cada publicación, junto con CACHE en sw.js
   const menu=$('menu');
   $('version').textContent=`Versión ${VERSION}`;
   $('btnMenu').onclick=()=>{ menu.showModal(); menu.scrollTop=0; };
@@ -902,7 +902,7 @@
   menu.addEventListener('click',e=>{ if(e.target.closest('button')) menu.close(); },true);
 
   // ---------- feedback ----------
-  const fb=$('fbDlg'), MAIL=['mhedz.graphics','gmail.com'].join('@');
+  const fb=$('fbDlg'), MAIL=['unlit.feedback','gmail.com'].join('@');
   $('btnFeedback').onclick=()=>{ $('fbCopy').textContent='Copiar dirección'; fb.showModal(); };
   $('fbClose').onclick=()=>fb.close();
   $('fbForm').onsubmit=e=>{
