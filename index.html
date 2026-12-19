@@ -42,6 +42,11 @@
   .quad canvas.ht{min-height:120px;margin:0 0 12px}
   .quad .big{font-size:clamp(21px,2.4vw,32px);overflow-wrap:anywhere}
   .quad .big.long{font-size:clamp(17px,1.8vw,24px);line-height:1.2}
+  .go{position:relative}
+  .more{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:0;border:0}
+  .more svg{width:12px;height:12px;fill:currentColor}
+  .more::after{content:'';position:absolute;inset:0} /* toda la tarjeta se puede tocar */
+  .more:focus-visible{outline:0}.more:focus-visible::after{outline:2px solid var(--yellow);outline-offset:-4px}
   .quad .sub{opacity:1;margin-top:6px;line-height:1.4}
   .full{grid-column:span 12;min-height:0}
   @media (max-width:860px){.hero,.quad{grid-column:span 12}}
@@ -56,10 +61,16 @@
   #digits{width:100%;height:auto;margin:22px 0 10px;display:block}
   .clock{font-size:clamp(18px,2.4vw,26px);letter-spacing:.04em}
 
-  .ms{display:grid;grid-template-columns:96px 1fr 70px;gap:14px;align-items:center;padding:9px 0;border-top:1px dashed #00000033;font-size:13px}
+  .ms{display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;align-items:center;padding:9px 0;border-top:1px dashed #00000033;font-size:13px}
   .ms:first-of-type{border-top:0}
   .ms .t{text-transform:uppercase;font-size:12px;letter-spacing:.06em}
-  .ms .p{text-align:right;font-size:12px}
+  .ms small,.health small{display:block;font-size:12px;font-weight:400;line-height:1.4;margin-top:3px;color:#55524b}
+  .ms.next{background:var(--yellow);margin:0 -10px;padding-left:10px;padding-right:10px}
+  .ms .t small{text-transform:none;letter-spacing:0;margin-left:16px}
+  .ms.next small{color:#3d3b1c}
+  .mk{display:inline-block;flex:none;width:9px;height:9px;margin-right:7px;border:1px solid var(--ink)}
+  .mk.s1{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+  .mk.s2{background:var(--ink)}
   .ms.done .d{font-weight:600}
   .ms .d{min-width:0;overflow-wrap:anywhere}
   /* barra bitmap: segmentos de 6px que se adaptan al ancho disponible */
@@ -68,7 +79,8 @@
   .bar i{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--ink)}
   @supports (width:round(down,10px,8px)){.bar i:not(.all){width:round(down,var(--p),8px)}} /* solo segmentos enteros */
   .note{font-size:12px;opacity:.6;margin-top:12px}
-  @media (max-width:600px){.ms{grid-template-columns:96px 1fr;gap:10px}.ms .p{display:none}}
+  @media (max-width:600px){.ms{grid-template-columns:112px minmax(0,1fr);gap:10px}}
+  @media (max-width:350px){.ms{grid-template-columns:minmax(0,1fr);gap:4px}}
 
   /* setup */
   dialog{border:0;padding:0;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);max-width:460px;width:calc(100% - 32px);margin:auto}
@@ -101,7 +113,7 @@
   #menu nav button:last-child{border-bottom:0}
   #menu nav button:focus-visible{outline-offset:-2px}
   @media (hover:hover){#menu nav button:hover{color:var(--yellow)}}
-  .sign{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:24px;font-size:12px;color:#efebe1b3}
+  .sign{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:24px;font-size:12px;color:#efebe1b3}
   .sign svg{width:124px;height:auto;fill:#fdfeff}
   .sign span:last-child{margin-top:4px}
   @keyframes menuIn{from{opacity:0}}
@@ -148,13 +160,22 @@
   .health{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px;margin-top:18px}
   .health canvas{display:block;width:102px;height:102px;margin-left:-6px}
   .health h3{font-size:18px;font-weight:500;margin:8px 0 6px}
-  .health p{font-size:13px;line-height:1.45}
-  .health p+p{margin-top:6px;color:#55524b}
+  .health>div>p{font-size:13px;color:#55524b}
+  .health ul{list-style:none;margin-top:10px}
+  .health li{display:flex;font-size:13px;line-height:1.45;padding:8px 0;border-top:1px dashed #00000033}
+  .health li .mk{margin-top:5px}
+  .health li div{min-width:0}
+  .health b{font-weight:600;color:var(--ink)}
+  .lead{font-size:13px;line-height:1.45;margin-top:10px;max-width:60ch}
   .years{margin-top:28px;padding-top:20px;border-top:1px dashed #00000033}
   .years h3{font-size:18px;font-weight:500}
   .years>p{font-size:13px;margin:4px 0 12px;color:#55524b}
   .years .ms:first-child{border-top:0}
   @media (max-width:860px){.health{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:600px){.health{grid-template-columns:minmax(0,1fr)}
+    .health>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
+    .health canvas{width:72px;height:72px;margin-left:-4px;grid-row:1/3}
+    .health h3{align-self:end;margin:0 0 2px}.health ul{grid-column:1/-1}}
 
   /* antojo */
   .crave{width:100%;justify-content:center;min-height:52px;margin-top:20px;padding:0 20px;background:var(--ink);border-color:var(--ink);color:var(--paper);font-size:14px}
@@ -203,11 +224,12 @@
     </section>
 
     <div class="quad">
-      <section class="card c-black">
+      <section class="card c-black go">
         <canvas class="ht" data-shape="lungs" data-on="#efebe1"></canvas>
         <div class="label">Próximo hito</div>
         <div class="big" id="nextMs">—</div>
         <div class="sub" id="nextMsIn"></div>
+        <button class="more" id="goMs">Ver hitos<svg viewBox="0 0 15 15" aria-hidden="true"><circle cx="1.5" cy="4.5" r="1.4"/><circle cx="4.5" cy="7.5" r="1.4"/><circle cx="7.5" cy="10.5" r="1.4"/><circle cx="10.5" cy="7.5" r="1.4"/><circle cx="13.5" cy="4.5" r="1.4"/></svg></button>
       </section>
       <section class="card c-blue">
         <canvas class="ht" data-shape="ring" data-on="#0b0b0b"></canvas>
@@ -241,13 +263,14 @@
 
     <section class="card c-paper full">
       <h2 class="label" style="font-weight:400">Tu salud</h2>
+      <p class="lead">El tiempo se cuenta desde tu último cigarrillo. Cada dibujo se llena a medida que consigues sus cambios.</p>
       <div class="health" id="health"></div>
       <div class="years">
         <h3>Años de vida que se ganan</h3>
         <p>Según la edad al dejar de fumar, comparado con seguir fumando.</p>
         <div id="years"></div>
       </div>
-      <div class="note" style="opacity:1;color:#55524b">Son promedios de población, no un diagnóstico. Fuente: <a class="src" target="_blank" rel="noopener" href="https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation">Organización Mundial de la Salud</a>.</div>
+      <div class="note" style="opacity:1;color:#55524b">Son promedios de población, no un diagnóstico. Fuente: <a class="src" target="_blank" rel="noopener" href="https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation">Organización Mundial de la Salud</a>. La cifra de antes de los 35 viene de un <a class="src" target="_blank" rel="noopener" href="https://doi.org/10.1056/NEJMsa1211128">estudio de EE. UU. (2013)</a> con personas que dejaron de fumar entre los 25 y los 34; no da un dato aparte para quienes lo dejan antes.</div>
     </section>
 
     <section class="card c-black full">
@@ -257,7 +280,7 @@
     </section>
 
     <section class="card c-paper full">
-      <details>
+      <details id="msBox">
         <summary class="label"><span>Hitos de recuperación</span><span id="msCount"></span><svg viewBox="0 0 15 15" aria-hidden="true"><circle cx="1.5" cy="4.5" r="1.4"/><circle cx="4.5" cy="7.5" r="1.4"/><circle cx="7.5" cy="10.5" r="1.4"/><circle cx="10.5" cy="7.5" r="1.4"/><circle cx="13.5" cy="4.5" r="1.4"/></svg></summary>
         <div id="milestones"></div>
         <div class="note">Plazos de la OMS, aproximados. No reemplazan el consejo médico.</div>
@@ -508,38 +531,57 @@
   // Plazos publicados por la OMS: inicio, fin, etiqueta, cambio y parte del cuerpo.
   // Cuando la OMS da un rango, el hito cuenta recién al final del rango.
   const W=7*D, Y=365.25*D, MO=Y/12;
+  // [empieza, se completa, cuándo, qué cambia, órganos, título corto]
   const MILESTONES = [
-    [20*MIN,20*MIN,'20 min','Bajan el pulso y la presión',['heart']],
-    [12*H,12*H,'12 h','El monóxido de carbono en la sangre baja a lo normal',['drop']],
-    [2*W,12*W,'2-12 sem','Mejoran la circulación y la función pulmonar',['drop','lungs']],
-    [MO,9*MO,'1-9 meses','Disminuyen la tos y la falta de aire',['lungs']],
-    [Y,Y,'1 año','El riesgo coronario es cerca de la mitad que el de quien fuma',['heart']],
-    [5*Y,15*Y,'5-15 años','El riesgo de ACV baja al de quien no fuma',['brain']],
-    [10*Y,10*Y,'10 años','El riesgo de cáncer de pulmón cae a cerca de la mitad',['lungs']],
-    [15*Y,15*Y,'15 años','El riesgo coronario se iguala al de quien no fuma',['heart']],
+    [20*MIN,20*MIN,'A los 20 minutos','Bajan el pulso y la presión',['heart'],'Pulso más bajo'],
+    [12*H,12*H,'A las 12 horas','El monóxido de carbono en la sangre baja a lo normal',['drop'],'Sangre más limpia'],
+    [2*W,12*W,'Entre la semana 2 y la 12','Mejoran la circulación y la función pulmonar',['drop','lungs'],'Mejor circulación'],
+    [MO,9*MO,'Entre el mes 1 y el 9','Disminuyen la tos y la falta de aire',['lungs'],'Menos tos'],
+    [Y,Y,'Al año','El riesgo coronario es cerca de la mitad que el de quien fuma',['heart'],'Corazón más protegido'],
+    [5*Y,15*Y,'Entre los 5 y los 15 años','El riesgo de ACV baja al de quien no fuma',['brain'],'Menos riesgo de ACV'],
+    [10*Y,10*Y,'A los 10 años','El riesgo de cáncer de pulmón cae a cerca de la mitad',['lungs'],'Pulmones con menos riesgo'],
+    [15*Y,15*Y,'A los 15 años','El riesgo coronario se iguala al de quien no fuma',['heart'],'Corazón de no fumador'],
   ];
+  const STATES=['Falta','En curso','Conseguido'];
+  const stateOf=(m,el)=>el>=m[1]?2:el>=m[0]?1:0;
+  // tiempo restante en palabras, con una sola unidad
+  function inWords(ms){
+    if (ms<H) return `${Math.max(1,Math.ceil(ms/MIN))} min`;
+    if (ms<2*D) return `${Math.round(ms/H)} h`;
+    if (ms<60*D) return `${Math.round(ms/D)} días`;
+    if (ms<2*Y) return `${Math.round(ms/MO)} meses`;
+    return `${Math.round(ms/Y)} años`;
+  }
+  const leftOf=(m,el)=>[`${m[0]===m[1]?'llega':'empieza'} en ${inWords(m[0]-el)}`,`se completa en ${inWords(m[1]-el)}`,''][stateOf(m,el)];
+  const mark=n=>`<i class="mk s${n}" aria-hidden="true"></i>`;
   const bar = p => `<i class="${p>=1?'all':''}" style="--p:${(p*100).toFixed(2)}%"></i>`;
   function renderMilestones(el){
-    $('milestones').innerHTML = MILESTONES.map(([from,to,t,d])=>{
-      const p=Math.min(1,el/to), done=el>=to, pct=Math.floor(p*100);
-      return `<div class="ms ${done?'done':''}"><div class="t">${done?'■':'□'} ${t}</div>
-        <div class="d">${d}<span class="bar" role="progressbar" aria-label="Progreso" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">${bar(p)}</span></div>
-        <div class="p">${done?'OK':el>=from?'En curso':pct+'%'}</div></div>`;
+    const next=MILESTONES.find(m=>m[0]>el);
+    $('milestones').innerHTML = MILESTONES.map(m=>{
+      const n=stateOf(m,el), p=Math.min(1,el/m[1]), left=leftOf(m,el);
+      return `<div class="ms ${n===2?'done':''} ${m===next?'next':''}"><div class="t">${mark(n)}${STATES[n]}${m===next?'<small>Próximo hito</small>':''}</div>
+        <div class="d">${m[3]}<small>${m[2]}${left?`, ${left}`:''}</small><span class="bar" role="progressbar" aria-label="Progreso" aria-valuenow="${Math.floor(p*100)}" aria-valuemin="0" aria-valuemax="100">${bar(p)}</span></div></div>`;
     }).join('');
     $('msCount').textContent = `${MILESTONES.filter(m=>el>=m[1]).length}/${MILESTONES.length}`;
     renderHealth(el);
   }
 
+  $('goMs').onclick=()=>{
+    const box=$('msBox'); box.open=true;
+    box.parentElement.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+    box.querySelector('summary').focus({preventScroll:true});
+  };
+
   // ---------- salud ----------
   const ORGANS=[['heart','Corazón'],['drop','Sangre'],['lungs','Pulmones'],['brain','Cerebro']];
   let lastHealth='';
   function renderHealth(el){
-    const key=MILESTONES.map(m=>el>=m[1]?2:el>=m[0]?1:0).join('');
+    const key=MILESTONES.map(m=>stateOf(m,el)+leftOf(m,el)).join();
     if (key===lastHealth) return;
     lastHealth=key;
     $('health').replaceChildren(...ORGANS.map(([art,name])=>{
-      const steps=MILESTONES.filter(m=>m[4].includes(art)), done=steps.filter(m=>el>=m[1]), next=steps.find(m=>el<m[1]);
-      const box=document.createElement('div'), cv=document.createElement('canvas');
+      const steps=MILESTONES.filter(m=>m[4].includes(art)), done=steps.filter(m=>el>=m[1]);
+      const box=document.createElement('div'), ul=document.createElement('ul'), cv=document.createElement('canvas');
       cv.width=cv.height=306; cv.setAttribute('role','img');
       cv.setAttribute('aria-label',`${name}: ${done.length} de ${steps.length} cambios alcanzados`);
       // el dibujo se llena desde abajo según los cambios alcanzados
@@ -548,15 +590,16 @@
       const top=(1+15*(1-fill))*cell;
       c.save(); c.beginPath(); c.rect(0,Math.round(top/cell)*cell,306,306); c.clip(); c.clearRect(0,0,306,306);
       drawArt(c,art,0,0,17,17,cell,true,'#0b0b0b',.2); c.restore();
-      const add=(tag,text)=>{ const e=document.createElement(tag); e.textContent=text; box.append(e); };
-      box.append(cv); add('h3',name);
-      if (done.length) add('p',done[done.length-1][3]+'.');
-      if (next) add('p',`${el>=next[0]?'En curso':'Sigue'} (${next[2]}): ${next[3].charAt(0).toLowerCase()+next[3].slice(1)}.`);
+      const h=document.createElement('h3'), c2=document.createElement('p');
+      h.textContent=name; c2.textContent=`${done.length} de ${steps.length} ${steps.length===1?'conseguido':'conseguidos'}`;
+      ul.innerHTML=steps.map(m=>{ const n=stateOf(m,el), left=leftOf(m,el);
+        return `<li>${mark(n)}<div>${m[3]}<small><b>${STATES[n]}</b> · ${left||m[2].charAt(0).toLowerCase()+m[2].slice(1)}</small></div></li>`; }).join('');
+      box.append(cv,h,c2,ul);
       return box;
     }));
   }
-  $('years').innerHTML=[[30,10,'Casi 10 años más'],[40,9,'9 años más'],[50,6,'6 años más'],[60,3,'3 años más']].map(([age,n,label])=>
-    `<div class="ms"><div class="t">A los ${age}</div><div class="d">${label}<span class="bar" aria-hidden="true">${bar(n/10)}</span></div></div>`).join('');
+  $('years').innerHTML=[['Antes de los\u00a035',10,'Unos 10 años más'],['A los 40',9,'9 años más'],['A los 50',6,'6 años más'],['A los 60',3,'3 años más']].map(([age,n,label])=>
+    `<div class="ms"><div class="t">${age}</div><div class="d">${label}<span class="bar" aria-hidden="true">${bar(n/10)}</span></div></div>`).join('');
 
   // ---------- consejos ----------
   const TIPS = [
@@ -646,10 +689,10 @@
     $('best').textContent = `mejor racha: ${Math.floor(best/D)}d`;
 
     const next = MILESTONES.find(m=>m[0]>el);
-    $('nextMs').textContent = next ? next[2] : 'Todos';
-    $('nextMsIn').textContent = next ? `en ${fmtDur(next[0]-el)}` : 'Completaste los hitos';
+    $('nextMs').textContent = next ? next[5] : 'Todos';
+    $('nextMsIn').textContent = next ? leftOf(next,el) : 'Conseguiste todos los hitos';
 
-    const key = MILESTONES.map(m=>Math.floor(Math.min(1,el/m[1])*100)+(el>=m[0]?'+':'')).join();
+    const key = MILESTONES.map(m=>Math.floor(Math.min(1,el/m[1])*100)+leftOf(m,el)).join();
     if (key!==lastMsKey){ renderMilestones(el); lastMsKey=key; }
 
     if (s!==lastBadgeSec){ lastBadgeSec=s; checkBadges(); }
@@ -843,7 +886,7 @@
   };
 
   // ---------- menú ----------
-  const VERSION='1.4.1'; // subir en cada publicación, junto con CACHE en sw.js
+  const VERSION='1.5.0'; // subir en cada publicación, junto con CACHE en sw.js
   const menu=$('menu');
   $('version').textContent=`Versión ${VERSION}`;
   $('btnMenu').onclick=()=>{ menu.showModal(); menu.scrollTop=0; };
