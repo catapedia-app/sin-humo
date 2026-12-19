@@ -75,10 +75,31 @@
   .field label{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
   .field input{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--ink);background:#fff8;color:var(--ink);border-radius:0}
   .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .dlg .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}
   .dlg button{color:var(--ink);border-color:var(--ink)}
   .dlg button.primary{background:var(--ink);color:var(--paper)}
-  .hidden{display:none}
+  .hidden{display:none !important}
+
+  /* antojo */
+  .crave{align-self:flex-start;min-height:48px;margin-top:20px;padding:0 20px;background:var(--ink);border-color:var(--ink);color:var(--paper);font-size:14px}
+  @media (hover:hover){.crave:hover{background:#333}}
+  .dark{background:var(--dim);color:var(--paper)}
+  .dark .dlg button{color:var(--paper);border-color:#77746c}
+  .dark .dlg button.primary{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .dark .dlg button:disabled{background:transparent;color:#a5a29a;border-color:#4a4a4a;cursor:default}
+  .dark .dlg p{opacity:1;color:#bdb9b0}
+  #breath{display:block;width:100%;height:min(260px,38dvh)}
+  .phase{display:flex;justify-content:space-between;align-items:baseline;font-size:24px;margin:14px 0 18px}
+
+  /* insignias */
+  .bhead{display:flex;justify-content:space-between;gap:12px}
+  .bgroup{font-size:14px;font-weight:400;margin:24px 0 10px}
+  .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:18px 10px}
+  .badge{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:6px 0;border:0;text-transform:none;letter-spacing:0;color:#a5a29a;text-align:center}
+  .badge canvas{width:85px;height:85px}
+  .badge.on{color:var(--paper)}
+  @media (hover:hover){.badge:hover span{text-decoration:underline;text-underline-offset:3px}}
+  #badgeCard{display:block;max-width:100%;max-height:52dvh;margin:0 auto 18px}
   @media (max-width:600px){body{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right));padding-top:calc(16px + env(safe-area-inset-top))}
     .foot{flex-wrap:wrap;row-gap:4px}
     .grid{gap:12px}.hero,.side{min-height:0}.side canvas.ht{min-height:200px}
@@ -104,6 +125,7 @@
       <div class="title">Días sin fumar</div>
       <canvas id="digits"></canvas>
       <div class="clock" id="clock">00h 00m 00s</div>
+      <button class="crave" id="btnCrave">Tengo ganas de fumar</button>
       <div class="foot">
         <span id="since">—</span>
         <span>Un día a la vez.</span>
@@ -137,6 +159,15 @@
       <div class="label">Tiempo de vida recuperado</div>
       <div class="big" id="life">—</div>
       <div class="foot"><span id="best">—</span><span>~11 min / cig.</span></div>
+    </section>
+
+    <section class="card c-black full">
+      <div class="bhead label"><h2 style="font:inherit">Insignias</h2><span id="badgeCount"></span></div>
+      <h3 class="bgroup">Días sin fumar</h3>
+      <div class="badges" id="badgesTime"></div>
+      <h3 class="bgroup" id="craveTitle">Antojos superados</h3>
+      <div class="badges" id="badgesCrave"></div>
+      <div class="note" style="opacity:1;color:#bdb9b0;margin-top:22px">Una recaída reinicia la racha, pero no borra tus insignias.</div>
     </section>
 
     <section class="card c-paper full">
@@ -180,6 +211,35 @@
       <button type="submit" class="primary">Guardar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="craving" class="dark" aria-labelledby="cTitle">
+  <div class="dlg">
+    <h2 id="cTitle"></h2>
+    <p id="cText"></p>
+    <div id="cLive">
+      <canvas id="breath" data-shape="breath" data-on="#efebe1" aria-hidden="true"></canvas>
+      <div class="phase"><span id="cPhase"></span><span id="cTime" role="timer"></span></div>
+    </div>
+    <div class="btns">
+      <button type="button" id="cExit">Salir</button>
+      <button type="button" id="cMore">Otros 3 minutos</button>
+      <button type="button" id="cDone" class="primary">Ya pasó</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="badgeDlg" class="dark" aria-labelledby="bTitle">
+  <div class="dlg">
+    <canvas id="badgeCard" width="1080" height="1350" role="img"></canvas>
+    <h2 id="bTitle"></h2>
+    <p id="bText"></p>
+    <div class="btns">
+      <button type="button" id="bClose">Cerrar</button>
+      <button type="button" id="bSave">Guardar imagen</button>
+      <button type="button" id="bShare" class="primary">Compartir</button>
+    </div>
+  </div>
 </dialog>
 
 <script>
@@ -270,6 +330,13 @@
       const trachea=Math.max(0,1-Math.abs(x-.5)/.025)*(y<.42?1:0)*(y>.06?1:0);
       const fill = (1-y) < (.12 + p*.88) ? 1 : .35;
       return Math.max(trachea, l>0 ? Math.min(1, .25+l*1.4)*fill : 0);
+    },
+    breath:(x,y,t,p)=>{ // pulmones que se expanden con p (0..1)
+      const k=.68+.32*p;
+      const lobe=cx=>{ const ex=(x-cx)/(.21*k), ey=(y-.56)/(.38*k); return 1-(ex*ex+ey*ey); };
+      const l=Math.max(lobe(.5-.22*k),lobe(.5+.22*k));
+      const trachea=Math.abs(x-.5)<.02&&y>.04&&y<.4?1:0;
+      return Math.max(trachea, l>0?Math.min(1,.25+l*1.3):0);
     },
     tree:(x,y,t)=>{ let m=0; for(const s of tree){ const d=segDist(x,y,s[0],s[1],s[2],s[3]); const w=.05-s[4]*.006;
       m=Math.max(m,1-d/w); } return Math.max(0,m)*(.9+.1*Math.sin(t*2+x*8)); },
@@ -366,6 +433,8 @@
     const key = MILESTONES.map(m=>Math.floor(Math.min(1,el/m[0])*100)).join();
     if (key!==lastMsKey){ renderMilestones(el); lastMsKey=key; }
 
+    if (s!==lastBadgeSec){ lastBadgeSec=s; checkBadges(); }
+
     const lungP = Math.min(1, el/(90*D));
     const t = now/1000;
     hts.forEach(cv=>drawHalftone(cv, reduce ? 0 : t, lungP));
@@ -377,6 +446,197 @@
     if (now-lastFrame > (reduce?1000:66)){ tick(now); lastFrame=now; }
     requestAnimationFrame(loop);
   }
+
+  // ---------- insignias ----------
+  // Dibujos de 15x15. half(): mitad izquierda + columna central, reflejada.
+  const half = (str, extra=[]) => {
+    const r = str.split(' ');
+    return (x,y) => r[y][x<8?x:14-x]==='#' || extra.some(e=>e[0]===x&&e[1]===y);
+  };
+  const disc = (x,y,cx,cy,r) => Math.hypot(x-cx,y-cy) <= r;
+  const bolt = '........####... .......####.... ......####..... .....####...... ....####....... ...##########.. ..##########... ......####..... .....####...... ....####....... ...####........ ...###......... ..##........... ..#............ ...............'.split(' ');
+  const bubbles = '............... ...........###. ..........#...# ..........#...# ..........#...# ...........###. ..#####........ .#.....#....... #..##...#...... #.#.....#...... #.#.....#..##.. #.......#..##.. #.......#...... .#.....#....... ..#####........'.split(' ');
+  const ART = {
+    heart: half('........ ..####.. .######. .####### .####### .####### .####### ..###### ...##### ....#### .....### ......## .......# ........ ........'),
+    bubbles:(x,y)=>bubbles[y][x]==='#',
+    sun: half('.......# .......# ..#..... ...#.... .....### ....#### ...##### ##.##### ...##### ....#### .....### ...#.... ..#..... .......# .......#'),
+    flower: half('.....### ....#### ....#### .###.### #####.## #####... #####.## .###.### ....#### .....### .......# ...##..# ....#### .......# .......#'),
+    lungs: half('.......# .......# .......# ....#..# ...###.# ..####.# ..###### .#####.. .#####.. ######.. ######.. ######.. #####... ####.... .##.....'),
+    drop: half('.......# .......# ......## ......## .....### .....### ....#### ....#### ...##### ..###### ..###### ..###### ..###### ...##### .....###'),
+    moon:(x,y)=>disc(x,y,7,7,7.2)&&!disc(x,y,10.5,5,6),
+    sprout: half('........ ........ ###..... #####... ######.. .#####.. .######. ..#####. ...##### .......# .......# .......# ....#### ..###### ..######'),
+    cup: half('...##### ######## #..##### #..##### ##.##### .####### ....#### .....### ......## .......# .......# .....### ....#### ....#### ........'),
+    peak: half('........ ........ .......# ......## ......## .....### .....#.# ....#... ....##.# ...##### ..###### ..###### .####### ######## ........'),
+    gem: half('........ ........ ...##### ..#..#.. .#...#.. ######## .#...#.. ..#...#. ..#...#. ...#..#. ....#..# .....#.# ......## .......# ........'),
+    shield: half('.......# ....#### .####### .##....# .##....# .##....# .####### .####### .##....# ..##...# ..##...# ...##..# ....##.# .....### .......#'),
+    bolt:(x,y)=>bolt[y][x]==='#',
+    anchor: half('......## .....#.. .....#.. ......## .......# ...##### .......# .......# #......# ##.....# ###....# .##....# ..###..# ...##### .....###'),
+    umbrella: half('.......# .....### ...##### ..###### .####### ######## ######## #..##..# .......# .......# .......# .......# .......# .......# ........',[[8,14],[9,14],[10,13]]),
+    tower: half('.##.##.# .##.##.# .####### .####### ..###### ..###### ..#####. ..#####. ..###### ..###### ..#####. ..####.. ..####.. ..####.. .#####..'),
+    crown: half('........ .......# .......# #.....## #.....## ##...### ##...### ###.#### ######## ######## ######## ........ ######## ######## ........'),
+  };
+  // id, dibujo, nombre, titular en dos líneas, umbral (ms o cantidad), color de la imagen
+  const PAPER='#efebe1', BLUE='#7cc0f5', YELLOW='#f3ec6a', DIM='#1c1c1c';
+  const TIME_BADGES = [
+    ['heart','Latido','20 minutos',PAPER],['bubbles','Oxígeno','8 horas',BLUE],['sun','Primer sol','1 día',YELLOW],
+    ['flower','Olfato','2 días',PAPER],['lungs','Aire','3 días',DIM],['drop','Circulación','2 semanas',BLUE],
+    ['moon','Luna','1 mes',DIM],['sprout','Brote','3 meses',YELLOW],['cup','Copa','1 año',PAPER],
+    ['peak','Cumbre','5 años',BLUE],['gem','Diamante','10 años',YELLOW],
+  ].map(([id,name,head,bg],i)=>({id,name,bg,lines:[head,'sin fumar'],need:MILESTONES[i][0],info:MILESTONES[i][2]+'.'}));
+  const CRAVE_BADGES = [
+    ['shield','Escudo',1,PAPER],['bolt','Rayo',5,YELLOW],['anchor','Ancla',10,BLUE],
+    ['umbrella','Paraguas',25,DIM],['tower','Torre',50,PAPER],['crown','Corona',100,YELLOW],
+  ].map(([id,name,n,bg])=>({id,name,bg,need:n,crave:true,lines:n===1?['1 antojo','superado']:[n+' antojos','superados']}));
+  const BADGES = [...TIME_BADGES,...CRAVE_BADGES];
+  const cravings = () => Array.isArray(state.cravings) ? state.cravings : [];
+
+  // Se calculan a partir de las rachas (actual y pasadas): una recaída no las borra.
+  function earnedBadges(){
+    const runs = [...(state.history||[]), {from:state.quit,to:Date.now()}], c=cravings(), out=new Map();
+    for (const b of TIME_BADGES){
+      const at = runs.filter(r=>r.to-r.from>=b.need).map(r=>r.from+b.need);
+      if (at.length) out.set(b.id, Math.min(...at));
+    }
+    for (const b of CRAVE_BADGES) if (c.length>=b.need) out.set(b.id, c[b.need-1]);
+    return out;
+  }
+
+  // Matriz de puntos con el dibujo centrado
+  function drawArt(ctx, art, x0, y0, cols, rows, step, on, color, offAlpha){
+    const ox=(cols-15)/2, oy=(rows-15)/2;
+    ctx.fillStyle=color;
+    for (let y=0;y<rows;y++) for (let x=0;x<cols;x++){
+      const ax=x-ox, ay=y-oy;
+      const hit = ax>=0&&ax<15&&ay>=0&&ay<15&&ART[art](ax,ay);
+      ctx.globalAlpha = hit ? (on?1:.5) : offAlpha;
+      ctx.beginPath(); ctx.arc(x0+(x+.5)*step, y0+(y+.5)*step, step*(hit?(on?.46:.2):.1), 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  function renderBadges(got){
+    for (const [box,list,color] of [['badgesTime',TIME_BADGES,YELLOW],['badgesCrave',CRAVE_BADGES,BLUE]]){
+      $(box).replaceChildren(...list.map(b=>{
+        const on=got.has(b.id), el=document.createElement('button'), cv=document.createElement('canvas'), tx=document.createElement('span');
+        el.type='button'; el.className='badge'+(on?' on':'');
+        tx.textContent=b.lines[0];
+        el.setAttribute('aria-label',`${b.name}, ${b.lines.join(' ')}, ${on?'conseguida':'pendiente'}`);
+        cv.width=cv.height=255;
+        drawArt(cv.getContext('2d'),b.id,0,0,17,17,15,on,on?color:PAPER,.2);
+        el.append(cv,tx); el.onclick=()=>openBadge(b);
+        return el;
+      }));
+    }
+    $('badgeCount').textContent=`${got.size} de ${BADGES.length}`;
+    $('craveTitle').textContent=`Antojos superados: ${cravings().length}`;
+  }
+
+  let lastBadgeSec=-1, lastBadgeKey='';
+  function checkBadges(){
+    const got=earnedBadges(), key=[...got].join()+'|'+cravings().length;
+    if (key!==lastBadgeKey){ lastBadgeKey=key; renderBadges(got); }
+    if (!Array.isArray(state.seen)){ state.seen=[...got.keys()]; save(); return; } // primera vez: sin avisos
+    const fresh=BADGES.filter(b=>got.has(b.id)&&!state.seen.includes(b.id));
+    if (!fresh.length || document.querySelector('dialog[open]')) return;
+    state.seen=[...got.keys()]; save();
+    openBadge(fresh[fresh.length-1], fresh.length);
+  }
+
+  // ---------- imagen para compartir ----------
+  function drawCard(b, on){
+    const cv=$('badgeCard'), c=cv.getContext('2d'), W=cv.width, H=cv.height, M=80;
+    const ink = b.bg===DIM ? PAPER : '#0b0b0b';
+    const mono = getComputedStyle(document.body).fontFamily;
+    c.fillStyle=b.bg; c.fillRect(0,0,W,H);
+    c.fillStyle=ink; c.textBaseline='alphabetic'; c.textAlign='left';
+    c.font=`500 124px ${mono}`;
+    b.lines.forEach((l,i)=>c.fillText(l,M-6,M+100+i*124,W-2*M));
+    drawArt(c,b.id,M,372,23,19,40,on,ink,.3);
+    c.fillStyle=ink;
+    const ly=H-M-14;
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.beginPath(); c.arc(M+26+Math.cos(a)*21,ly+Math.sin(a)*21,6,0,Math.PI*2); c.fill(); }
+    c.beginPath(); c.arc(M+26,ly,4.5,0,Math.PI*2); c.fill();
+    c.font=`400 38px ${mono}`; c.textBaseline='middle';
+    c.fillText('sin humo',M+70,ly);
+    c.textAlign='right'; c.fillText(b.name,W-M,ly);
+  }
+
+  const bdlg=$('badgeDlg');
+  let shareFile=null, openId='';
+  function openBadge(b, fresh=0){
+    const at=earnedBadges().get(b.id), on=at!==undefined;
+    openId=b.id; shareFile=null;
+    drawCard(b,on);
+    $('badgeCard').setAttribute('aria-label',`Insignia ${b.name}: ${b.lines.join(' ')}`);
+    $('bTitle').textContent = fresh ? `Nueva insignia: ${b.name}` : b.name;
+    const left=b.need-cravings().length;
+    $('bText').textContent = on
+      ? `Conseguida el ${new Date(at).toLocaleDateString('es',{dateStyle:'long'})}.${b.info?' '+b.info:''}${fresh>1?` Y ${fresh-1} más en tu colección.`:''}`
+      : b.crave ? `Te ${left===1?'falta 1 antojo superado':`faltan ${left} antojos superados`}.`
+                : `Te faltan ${fmtDur(b.need-(Date.now()-state.quit))}.`;
+    $('bSave').classList.toggle('hidden',!on);
+    $('bShare').classList.add('hidden');
+    bdlg.showModal(); bdlg.scrollTop=0;
+    // La imagen se prepara antes del toque: iOS exige compartir de inmediato.
+    if (on) $('badgeCard').toBlob(blob=>{
+      if (!blob||openId!==b.id) return;
+      shareFile=new File([blob],`sin-humo-${b.id}.png`,{type:'image/png'});
+      $('bShare').classList.toggle('hidden',!(navigator.canShare&&navigator.canShare({files:[shareFile]})));
+    },'image/png');
+  }
+  $('bClose').onclick=()=>bdlg.close();
+  $('bShare').onclick=()=>{ if(shareFile) navigator.share({files:[shareFile]}).catch(e=>{ if(e.name!=='AbortError') saveImage(); }); };
+  function saveImage(){
+    if (!shareFile) return;
+    const a=document.createElement('a'), url=URL.createObjectURL(shareFile);
+    a.href=url; a.download=shareFile.name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }
+  $('bSave').onclick=saveImage;
+
+  // ---------- antojo: 3 minutos de respiración ----------
+  const CRAVE_MS=3*MIN, CRAVE_MIN=MIN, IN=4000, OUT=6000;
+  const cdlg=$('craving');
+  let cStart=0, cEnd=0, cTimer=0, wake=null;
+  const mmss=ms=>{ const s=Math.ceil(Math.max(0,ms)/1000); return `${Math.floor(s/60)}:${pad(s%60)}`; };
+  function craveTick(){
+    const now=Date.now(), left=cEnd-now, f=(now-cStart)%(IN+OUT), inhale=f<IN;
+    const over=left<=0;
+    const k=inhale ? f/IN : 1-(f-IN)/OUT;
+    drawHalftone($('breath'),0,reduce?.7:(1-Math.cos(k*Math.PI))/2);
+    $('cPhase').textContent = over ? 'Listo' : inhale ? 'Inhala' : 'Exhala';
+    $('cTime').textContent = mmss(left);
+    const wait=cStart+CRAVE_MIN-now;
+    $('cDone').disabled = wait>0;
+    $('cDone').textContent = wait>0 ? `Ya pasó (en ${mmss(wait)})` : 'Ya pasó';
+    $('cMore').classList.toggle('hidden',!over);
+    $('cText').textContent = over ? 'Aguantaste 3 minutos. Si las ganas siguen, puedes repetir.' : 'Sigue los pulmones. Las ganas suelen bajar en unos minutos.';
+  }
+  async function keepAwake(){
+    try{ const w=await navigator.wakeLock.request('screen'); if(cdlg.open&&cTimer) wake=w; else w.release(); }catch{}
+  }
+  $('btnCrave').onclick=()=>{
+    if (!state) return;
+    cStart=Date.now(); cEnd=cStart+CRAVE_MS;
+    $('cTitle').textContent='Respira'; $('cLive').classList.remove('hidden');
+    $('cDone').classList.remove('hidden'); $('cExit').textContent='Salir';
+    cdlg.showModal(); craveTick(); cTimer=setInterval(craveTick,66); keepAwake();
+  };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&cdlg.open&&cTimer) keepAwake(); });
+  function stopCrave(){ clearInterval(cTimer); cTimer=0; if(wake){ wake.release().catch(()=>{}); wake=null; } }
+  cdlg.addEventListener('close',stopCrave);
+  $('cExit').onclick=()=>cdlg.close();
+  $('cMore').onclick=()=>{ cEnd=Date.now()+CRAVE_MS; craveTick(); };
+  $('cDone').onclick=()=>{
+    stopCrave();
+    state.cravings=[...cravings(),Date.now()]; save();
+    const n=state.cravings.length, next=CRAVE_BADGES.find(b=>b.need>n);
+    if (CRAVE_BADGES.some(b=>b.need===n)){ cdlg.close(); checkBadges(); return; }
+    checkBadges();
+    $('cTitle').textContent='Antojo superado';
+    $('cText').textContent=`Llevas ${n}.`+(next?` ${next.need-n===1?'Falta 1':`Faltan ${next.need-n}`} para la insignia ${next.name}.`:'');
+    for (const id of ['cLive','cDone','cMore']) $(id).classList.add('hidden');
+    $('cExit').textContent='Cerrar'; $('cExit').focus();
+  };
 
   // ---------- setup dialog ----------
   const dlg=$('setup');
@@ -392,7 +652,7 @@
     const quit = new Date($('fDate').value).getTime();
     if (isNaN(quit)) { e.preventDefault(); return; }
     state = {...(state||{}), quit:Math.min(quit,Date.now()), perDay:+$('fPerDay').value, perPack:+$('fPerPack').value||20,
-      price:+$('fPrice').value, cur:$('fCur').value.trim()||'$', history:(state&&state.history)||[]};
+      price:+$('fPrice').value, cur:$('fCur').value.trim()||'$', history:(state&&state.history)||[], seen:null};
     save(); lastDays=-1; lastMsKey='';
   });
   $('btnCancel').onclick=()=>dlg.close();
@@ -401,7 +661,7 @@
 
   $('btnReset').onclick=()=>{
     if (!state) return;
-    if (!confirm('¿Reiniciar el contador a ahora? Tu racha actual se guarda en el historial.')) return;
+    if (!confirm('¿Reiniciar el contador a ahora? Tu mejor racha, tus insignias y tus antojos superados se conservan.')) return;
     const el = Date.now()-state.quit;
     state.history = [...(state.history||[]), {from:state.quit,to:Date.now()}];
     state.best = Math.max(state.best||0, el);
