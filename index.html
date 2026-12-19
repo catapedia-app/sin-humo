@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b0b0b">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -843,7 +843,7 @@
   };
 
   // ---------- menú ----------
-  const VERSION='1.4.0'; // subir en cada publicación, junto con CACHE en sw.js
+  const VERSION='1.4.1'; // subir en cada publicación, junto con CACHE en sw.js
   const menu=$('menu');
   $('version').textContent=`Versión ${VERSION}`;
   $('btnMenu').onclick=()=>{ menu.showModal(); menu.scrollTop=0; };
